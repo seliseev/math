@@ -238,9 +238,6 @@ input[type=range]:focus-visible{outline:3px solid var(--grape);outline-offset:6p
 @media (max-width:720px){
   .app{padding:14px 12px 24px}
   .nav-brand{font-size:15px}
-  /* пять пунктов в одну строку не влезают: бренд — отдельной строкой сверху */
-  .nav{justify-content:center}
-  .nav-brand{flex-basis:100%;text-align:center;margin:0 0 2px}
 }
 @media (max-width:400px){
   .pad{gap:8px}

@@ -4,8 +4,6 @@
   var el = function(id){ return document.getElementById(id); };
   var screens = { start: el('screen-start'), play: el('screen-play'), done: el('screen-done') };
 
-  /* верхняя граница счёта: задаётся страницей через <body data-limit="..."> */
-  var LIMIT = +(document.body.dataset.limit || 10);
   /* режим: 'calc' — пример a ± b = ?, 'split' — разложить число на два слагаемых */
   var MODE = document.body.dataset.mode || 'calc';
   var SPLIT = MODE === 'split';
@@ -18,8 +16,8 @@
      а не выбирает из готового ряда чисел — иначе клавиатура работает
      как линейка, по которой ответ можно просто отсчитать. */
   var pad = el('pad');
-  // 10, 20, 30 → двузначные ответы; в разложении пропущенная часть меньше 100
-  var MAXLEN = SPLIT ? 2 : String(LIMIT).length;
+  // ответы до 30, а в разложении пропущенная часть меньше 100 — всегда две цифры
+  var MAXLEN = 2;
   var digitKeys = [], okKey = null, delKey = null;
 
   [1,2,3,4,5,6,7,8,9,'del',0,'ok'].forEach(function(v){
@@ -113,7 +111,8 @@
   /* ---------- генерация примеров ---------- */
   function rnd(min, max){ return min + Math.floor(Math.random() * (max - min + 1)); }
 
-  function makeTask(prev){
+  /* Пример a ± b в пределах limit (уровень: 10, 20 или 30). */
+  function makeTask(prev, LIMIT){
     for(;;){
       var plus = Math.random() < 0.5, a, b;
       if (plus){ a = rnd(0, LIMIT); b = rnd(0, LIMIT - a); }
@@ -155,7 +154,7 @@
   function buildTasks(count){
     var list = [], prev = null;
     for (var k = 0; k < count; k++){
-      prev = SPLIT ? makeSplit(prev, state.level) : makeTask(prev);
+      prev = SPLIT ? makeSplit(prev, state.level) : makeTask(prev, state.level);
       list.push(prev);
     }
     return list;
@@ -269,18 +268,27 @@
     show('done');
   }
 
-  /* ---------- выбор сложности (только в разложении) ---------- */
+  /* ---------- выбор уровня ----------
+     Примеры: уровень = предел счёта (10, 20, 30).
+     Разложение: 1 — десятки, 2 — кратные 5, 3 — любые.
+     Выбор запоминается отдельно для каждого режима. */
   var levels = el('levels');
   if (levels){
+    var KEY = MODE + '-level';
+    var buttons = levels.querySelectorAll('.level');
+    var allowed = [];
+    for (var k = 0; k < buttons.length; k++) allowed.push(+buttons[k].dataset.level);
+
     var setLevel = function(n){
       state.level = n;
-      var bs = levels.querySelectorAll('.level');
-      for (var k = 0; k < bs.length; k++) bs[k].setAttribute('aria-pressed', String(+bs[k].dataset.level === n));
-      try{ localStorage.setItem('split-level', n); }catch(e){}
+      for (var k = 0; k < buttons.length; k++) buttons[k].setAttribute('aria-pressed', String(+buttons[k].dataset.level === n));
+      var shown = el('level-shown');
+      if (shown) shown.textContent = n;
+      try{ localStorage.setItem(KEY, n); }catch(e){}
     };
-    var saved = 1;
-    try{ saved = +localStorage.getItem('split-level') || 1; }catch(e){}
-    setLevel(saved >= 1 && saved <= 3 ? saved : 1);
+    var saved = allowed[0];
+    try{ saved = +localStorage.getItem(KEY); }catch(e){}
+    setLevel(allowed.indexOf(saved) >= 0 ? saved : allowed[0]);
     levels.addEventListener('click', function(e){
       var b = e.target.closest('.level');
       if (b) setLevel(+b.dataset.level);

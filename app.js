@@ -6,15 +6,20 @@
 
   /* верхняя граница счёта: задаётся страницей через <body data-limit="..."> */
   var LIMIT = +(document.body.dataset.limit || 10);
+  /* режим: 'calc' — пример a ± b = ?, 'split' — разложить число на два слагаемых */
+  var MODE = document.body.dataset.mode || 'calc';
+  var SPLIT = MODE === 'split';
 
-  var state = { tasks: [], i: 0, right: 0, wrong: 0, locked: false, timer: null, sound: true, entry: '' };
+  var state = { tasks: [], i: 0, right: 0, wrong: 0, locked: false, timer: null, sound: true, entry: '',
+                slot: null, level: 1 };
 
   /* ---------- цифровая клавиатура ----------
      Ровно как на телефоне: 1–9, ряд ⌫ 0 ✓. Ответ ребёнок набирает сам,
      а не выбирает из готового ряда чисел — иначе клавиатура работает
      как линейка, по которой ответ можно просто отсчитать. */
   var pad = el('pad');
-  var MAXLEN = String(LIMIT).length;   // 10, 20, 30 → двузначные ответы
+  // 10, 20, 30 → двузначные ответы; в разложении пропущенная часть меньше 100
+  var MAXLEN = SPLIT ? 2 : String(LIMIT).length;
   var digitKeys = [], okKey = null, delKey = null;
 
   [1,2,3,4,5,6,7,8,9,'del',0,'ok'].forEach(function(v){
@@ -42,7 +47,8 @@
     pad.appendChild(b);
   });
 
-  el('hint').textContent = 'Набери ответ цифрами и нажми ✓';
+  el('hint').textContent = SPLIT ? 'Какого числа не хватает? Набери его и нажми ✓'
+                                 : 'Набери ответ цифрами и нажми ✓';
 
   /* ---------- ввод ответа ---------- */
   function syncPad(){
@@ -55,7 +61,7 @@
 
   function setEntry(v){
     state.entry = v;
-    var slot = el('slot');
+    var slot = state.slot;
     slot.textContent = v === '' ? '?' : v;
     slot.classList.toggle('typing', v !== '');
     syncPad();
@@ -119,9 +125,39 @@
     }
   }
 
+  /* Разложение: число сверху, под ним две части, одна из них пропущена.
+     1 — круглые десятки:      50 = 30 + 20
+     2 — числа, кратные 5:     45 = 30 + 15 (хотя бы одна часть на 5)
+     3 — любые числа до 100:   63 = 30 + 33 */
+  function makeSplit(prev, level){
+    for(;;){
+      var top, a;
+      if (level === 1){
+        top = 10 * rnd(2, 10);
+        a   = 10 * rnd(1, top / 10 - 1);
+      } else if (level === 2){
+        top = 5 * rnd(3, 20);
+        a   = 5 * rnd(1, top / 5 - 1);
+        if (a % 10 === 0 && (top - a) % 10 === 0) continue;   // это уровень 1
+      } else {
+        top = rnd(11, 100);
+        a   = rnd(1, top - 1);
+        // круглые и «пятёрочные» пары — это уровни 1–2, здесь они редкость
+        if (a % 5 === 0 && (top - a) % 5 === 0 && Math.random() < 0.8) continue;
+      }
+      var b = top - a;
+      var hide = Math.random() < 0.5 ? 'left' : 'right';
+      if (prev && prev.top === top && prev.left === a) continue;
+      return { top: top, left: a, right: b, hide: hide, ans: hide === 'left' ? a : b };
+    }
+  }
+
   function buildTasks(count){
     var list = [], prev = null;
-    for (var k = 0; k < count; k++){ prev = makeTask(prev); list.push(prev); }
+    for (var k = 0; k < count; k++){
+      prev = SPLIT ? makeSplit(prev, state.level) : makeTask(prev);
+      list.push(prev);
+    }
     return list;
   }
 
@@ -149,11 +185,21 @@
 
   function render(){
     var t = state.tasks[state.i];
-    el('a').textContent = t.a;
-    el('b').textContent = t.b;
-    el('op').textContent = t.plus ? '+' : '−';
-
-    el('slot').className = 'slot';
+    if (SPLIT){
+      var hideLeft = t.hide === 'left';
+      var given = el(hideLeft ? 'right' : 'left');
+      el('top').textContent = t.top;
+      given.className = 'box box-given';
+      given.textContent = hideLeft ? t.right : t.left;
+      state.slot = el(hideLeft ? 'left' : 'right');
+      state.slot.className = 'box slot';
+    } else {
+      el('a').textContent = t.a;
+      el('b').textContent = t.b;
+      el('op').textContent = t.plus ? '+' : '−';
+      state.slot = el('slot');
+      state.slot.className = 'slot';
+    }
 
     el('verdict').textContent = '';
     el('verdict').className = 'verdict';
@@ -175,7 +221,7 @@
     state.locked = true;
     syncPad();
 
-    var slot = el('slot');
+    var slot = state.slot;
     slot.classList.remove('typing');
     slot.classList.add('filled', ok ? 'right' : 'wrong');
 
@@ -221,6 +267,24 @@
     for (var k = 0; k < marks.length; k++) marks[k].classList.remove('now');
 
     show('done');
+  }
+
+  /* ---------- выбор сложности (только в разложении) ---------- */
+  var levels = el('levels');
+  if (levels){
+    var setLevel = function(n){
+      state.level = n;
+      var bs = levels.querySelectorAll('.level');
+      for (var k = 0; k < bs.length; k++) bs[k].setAttribute('aria-pressed', String(+bs[k].dataset.level === n));
+      try{ localStorage.setItem('split-level', n); }catch(e){}
+    };
+    var saved = 1;
+    try{ saved = +localStorage.getItem('split-level') || 1; }catch(e){}
+    setLevel(saved >= 1 && saved <= 3 ? saved : 1);
+    levels.addEventListener('click', function(e){
+      var b = e.target.closest('.level');
+      if (b) setLevel(+b.dataset.level);
+    });
   }
 
   /* ---------- события ---------- */

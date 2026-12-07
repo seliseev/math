@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Разложи число</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Rubik:wght@600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="split" data-limit="100">
+<main class="app">
+
+  <!-- МЕНЮ -->
+  <nav class="nav" aria-label="Выбор счёта">
+    <div class="nav-brand">Устный <span>счёт</span></div>
+    <a class="nav-link" href="index.html">До 10</a>
+    <a class="nav-link" href="20.html">До 20</a>
+    <a class="nav-link" href="30.html">До 30</a>
+    <a class="nav-link is-active" href="split.html" aria-current="page">Разложи</a>
+  </nav>
+
+  <!-- СТАРТ -->
+  <section class="screen is-on" id="screen-start">
+    <p class="eyebrow">Состав числа до 100</p>
+    <h1>Разложи <span class="accent">число</span></h1>
+
+    <div class="levels" id="levels" role="group" aria-label="Сложность">
+      <button type="button" class="level" data-level="1" aria-pressed="true">
+        <span class="level-name">Десятки</span>
+        <span class="level-ex">50 = 30 + 20</span>
+      </button>
+      <button type="button" class="level" data-level="2" aria-pressed="false">
+        <span class="level-name">По 5</span>
+        <span class="level-ex">45 = 30 + 15</span>
+      </button>
+      <button type="button" class="level" data-level="3" aria-pressed="false">
+        <span class="level-name">Любые</span>
+        <span class="level-ex">63 = 30 + 33</span>
+      </button>
+    </div>
+
+    <button class="btn btn-primary" id="btn-start">Старт сессии</button>
+
+    <div class="setter">
+      <div class="setter-top">
+        <label class="setter-label" for="count">Примеров в сессии</label>
+        <output id="count-out" for="count">50</output>
+      </div>
+      <input type="range" id="count" min="5" max="200" step="5" value="50">
+      <div class="ticks"><span>5</span><span>200</span></div>
+    </div>
+  </section>
+
+  <!-- СЕССИЯ -->
+  <section class="screen" id="screen-play">
+    <div class="bar">
+      <span class="chip">Пример&nbsp;<b id="c-now">1</b>&nbsp;из&nbsp;<b id="c-total">50</b></span>
+      <span class="chip ok"><span class="mark">✓</span><b id="c-right">0</b></span>
+      <span class="chip bad"><span class="mark">✗</span><b id="c-wrong">0</b></span>
+      <span class="spacer"></span>
+      <button class="btn icon-btn" id="btn-sound" aria-pressed="true" title="Звук включён">🔊</button>
+    </div>
+
+    <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+
+    <div class="stage">
+      <div class="card">
+        <div class="tree">
+          <div class="tree-top"><span class="box box-top" id="top">50</span></div>
+          <svg class="tree-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="50" y1="0" x2="25" y2="100"/>
+            <line x1="50" y1="0" x2="75" y2="100"/>
+          </svg>
+          <div class="tree-leaves">
+            <span class="box box-given" id="left">30</span>
+            <span class="op">+</span>
+            <span class="box slot" id="right">?</span>
+          </div>
+        </div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+      </div>
+
+      <p class="hint" id="hint"></p>
+
+      <div class="pad" id="pad"></div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-ghost" id="btn-restart">Перезапустить</button>
+      <button class="btn btn-ghost" id="btn-exit">Выйти</button>
+    </div>
+  </section>
+
+  <!-- ИТОГИ -->
+  <section class="screen" id="screen-done">
+    <p class="eyebrow">Сессия закончена</p>
+    <div class="score"><span id="d-pct">0</span><small>%</small></div>
+    <p class="done-line" id="d-line">Верно 0 из 0</p>
+    <p class="done-sub" id="d-sub">С ошибкой: 0</p>
+    <div class="ribbon" id="d-ribbon" aria-hidden="true"></div>
+    <div class="controls">
+      <button class="btn btn-primary" id="btn-again">Ещё раз</button>
+      <button class="btn btn-ghost" id="btn-home">В начало</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

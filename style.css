@@ -37,7 +37,7 @@ body{
 .screen{display:none;flex:1;flex-direction:column}
 .screen.is-on{display:flex}
 
-h1,.num,.chip,.btn,.key-num,.score,#count-out,.nav-brand,.nav-link{font-family:"Rubik","Nunito",sans-serif}
+h1,.num,.tree,.chip,.btn,.key-num,.score,#count-out,.nav-brand,.nav-link,.level-name{font-family:"Rubik","Nunito",sans-serif}
 
 /* ---------- Верхнее меню ---------- */
 .nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
@@ -88,6 +88,23 @@ h1 .accent{color:var(--grape)}
 .btn-primary:hover{box-shadow:0 8px 22px rgba(255,200,61,.5)}
 .btn-ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--mute);font-size:15px;padding:11px 16px}
 .btn-ghost:hover{background:var(--paper);box-shadow:var(--lift);transform:none}
+
+/* Выбор сложности в режиме «Разложи» */
+.levels{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:0 0 26px}
+.level{
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+  min-width:128px;padding:12px 16px;
+  background:var(--paper);color:var(--ink);
+  border:2px solid var(--edge);border-radius:18px;box-shadow:var(--lift);
+  transition:transform .12s ease,box-shadow .12s ease,background .12s ease,border-color .12s ease;
+}
+.level:hover{transform:translateY(-1px);box-shadow:var(--lift-lg);border-color:#C9BEF2}
+.level:focus-visible{outline:3px solid var(--grape);outline-offset:3px}
+.level-name{font-weight:900;font-size:18px}
+.level-ex{font-weight:700;font-size:13px;color:var(--mute);white-space:nowrap}
+.level[aria-pressed="true"]{background:var(--grape);border-color:transparent;color:var(--paper);box-shadow:0 4px 14px rgba(107,76,230,.35)}
+.level[aria-pressed="true"] .level-ex{color:rgba(255,255,255,.8)}
+.level[aria-pressed="true"]:hover{transform:none}
 
 .setter{
   margin-top:26px;width:min(440px,100%);
@@ -159,6 +176,24 @@ input[type=range]:focus-visible{outline:3px solid var(--grape);outline-offset:6p
 .slot.filled{border-style:solid;color:var(--paper)}
 .slot.right{background:var(--mint);border-color:var(--mint)}
 .slot.wrong{background:var(--coral);border-color:var(--coral)}
+/* Дерево разложения: число сверху, две части снизу. Части стоят в центрах
+   левой и правой половин (25% и 75%), туда же приходят линии от вершины. */
+.tree{
+  width:min(400px,100%);margin:0 auto;
+  font-weight:900;font-size:clamp(38px,10.5vw,68px);line-height:1;letter-spacing:-.03em;
+}
+.tree-top,.tree-leaves{display:flex;justify-content:center}
+.tree-leaves{position:relative;display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-items:center}
+.tree-leaves .op{position:absolute;left:50%;top:50%;transform:translate(-50%,-55%)}
+.tree-lines{display:block;width:100%;height:clamp(40px,11vw,64px);overflow:visible}
+.tree-lines line{stroke:#C9BEF2;stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.tree .box{
+  display:inline-block;text-align:center;
+  min-width:clamp(76px,19vw,118px);padding:.12em .16em;border-radius:18px;
+}
+.box-top{border:3px solid #C9BEF2;background:#F7F5FF}
+.box-given{border:3px solid var(--edge);background:var(--paper)}
+
 .verdict{margin-top:14px;font-weight:800;font-size:clamp(15px,4vw,19px);min-height:1.6em;color:var(--mute)}
 .verdict.right{color:var(--mint)}
 .verdict.wrong{color:var(--coral)}
@@ -203,9 +238,15 @@ input[type=range]:focus-visible{outline:3px solid var(--grape);outline-offset:6p
 @media (max-width:720px){
   .app{padding:14px 12px 24px}
   .nav-brand{font-size:15px}
+  /* пять пунктов в одну строку не влезают: бренд — отдельной строкой сверху */
+  .nav{justify-content:center}
+  .nav-brand{flex-basis:100%;text-align:center;margin:0 0 2px}
 }
 @media (max-width:400px){
   .pad{gap:8px}
+  .level{min-width:0;flex:1;padding:10px 8px}
+  .level-name{font-size:16px}
+  .level-ex{font-size:11px}
   .chip{font-size:13px;padding:6px 12px}
   .nav-link{font-size:14px;padding:7px 13px}
 }
